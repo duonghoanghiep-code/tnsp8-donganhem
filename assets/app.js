@@ -1,7 +1,6 @@
 import { QUESTIONS, BY_ID, CATS, TYPES, stats, gradeShort, shuffledView, buildDeck, wordCount } from './bank.js';
 import * as srs from './srs.js';
 import { $, $$, esc, LET, toast, catChip, typeChip, mdot, timerHTML, setTimer, beep, feedbackHTML, download, answerText } from './ui.js';
-import { arenaView } from './arena.js';
 
 const main = $('#main');
 let cleanup = null; // hàm dọn dẹp của view hiện tại
@@ -20,7 +19,6 @@ function route() {
   if (p === 'luyen-tap') return a === 'phien' ? practiceSession() : practice();
   if (p === 'thi-thu') return mock();
   if (p === 'ngan-hang') return bankView();
-  if (p === 'thi-dau') return arenaView(main, { mode: a, code: b, setCleanup });
   home();
 }
 window.addEventListener('hashchange', route);
@@ -33,11 +31,11 @@ function home() {
     const x = 5 + i * 10; const mcq = i < 6;
     return `<div class="node ${mcq ? 'mcq' : 'sa'}" style="left:${x}%;animation-delay:${.4 + i * .08}s"><span class="dot"></span><span class="lbl">${i + 1}</span></div>`;
   }).join('');
-  const dotsArt = QUESTIONS.slice(0, 48).map(q => `<span class="mdot" data-lv="${srs.level(q.id)}"></span>`).join('');
+  const dotsArt = QUESTIONS.slice(0, 96).map(q => `<span class="mdot" data-lv="${srs.level(q.id)}"></span>`).join('');
   main.innerHTML = `<section class="home view"><div class="wrap">
     <p class="eyebrow">Cuộc thi Tài năng Sư phạm lần thứ tám · Vòng Chung kết · Phần 1</p>
     <h1>Ôn luyện <span class="hl">Kiến thức về giáo dục</span> – người giáo viên truyền cảm hứng trong thời đại mới</h1>
-    <div class="meta-line"><span class="big"><span>Đội</span>Đông Anh Em</span><span class="small">${st.total} câu hỏi · ${st.m} đa lựa chọn · ${st.s} trả lời ngắn · ${st.b} câu mẫu BTC</span></div>
+    <div class="meta-line"><span class="big"><span>Đội</span>Đông Anh Em</span><span class="small">${st.total} câu hỏi · ${st.m} đa lựa chọn · ${st.s} trả lời ngắn</span></div>
     <div class="journey">
       <div class="journey-head"><span class="k">Cấu trúc phần thi theo thể lệ</span><p>Chặng 1: 6 câu đa lựa chọn (4 phương án) · Chặng 2: 4 câu trả lời ngắn ≤ 3 từ – 30 giây suy nghĩ + 10 giây viết</p></div>
       <div class="track">
@@ -48,27 +46,26 @@ function home() {
       </div>
     </div>
     <div class="doors">
-      <a class="door primary" href="#/thi-dau">
-        <div><span class="k">Nhiều người cùng chơi</span><h2>Thi đấu</h2><p>Tạo phòng, cả đội vào bằng mã hoặc QR. Đồng hồ đếm ngược đúng thể lệ, giơ đáp án A·B·C·D, gõ đáp án ngắn, bảng xếp hạng sau mỗi câu.</p></div>
-        <div class="door-cards" aria-hidden="true"><span>A</span><span>B</span><span class="on">C</span><span>D</span><em>Hoa Hướng Dương</em></div>
-        <span class="go"><i>→</i> Tạo hoặc vào phòng</span>
+      <a class="door primary" href="#/luyen-tap">
+        <div><span class="k">Lặp lại ngắt quãng</span><h2>Luyện tập</h2><p>Đã ôn ${sm.seen}/${sm.total} câu · đúng ${Math.round(sm.acc * 100)}% · ${sm.due} câu đến hạn. Câu đúng được dời lịch ôn xa dần, câu sai quay lại sớm. Mỗi câu là một vòng tròn, đậm dần khi kiến thức in sâu.</p></div>
+        <div class="mini-dots big-art" aria-hidden="true">${dotsArt}</div>
+        <span class="go"><i>→</i> Ôn tiếp</span>
       </a>
       <div class="col">
-        <a class="door" href="#/luyen-tap">
-          <div><span class="k">Lặp lại ngắt quãng</span><h2>Luyện tập</h2><p>Đã ôn ${sm.seen}/${sm.total} câu · đúng ${Math.round(sm.acc * 100)}% · ${sm.due} câu đến hạn. Vòng tròn đậm dần khi kiến thức in sâu.</p></div>
-          <span class="go"><i>→</i> Ôn tiếp</span>
-          <div class="door-art mini-dots" aria-hidden="true">${dotsArt}</div>
-        </a>
         <a class="door" href="#/thi-thu">
-          <div><span class="k">Một mình · bấm giờ thật</span><h2>Thi thử 10 câu</h2><p>Đề ngẫu nhiên theo tỉ lệ 50 / 20 / 30, đúng cấu trúc 6 + 4.</p></div>
+          <div><span class="k">Đúng format thể lệ · bấm giờ</span><h2>Thi thử 10 câu</h2><p>6 câu đa lựa chọn + 4 câu trả lời ngắn, bốc ngẫu nhiên theo tỉ lệ 50 / 20 / 30.</p></div>
           <span class="go"><i>→</i> Làm đề</span>
+        </a>
+        <a class="door" href="#/ngan-hang">
+          <div><span class="k">Tra cứu</span><h2>Ngân hàng</h2><p>${st.total} câu kèm đáp án, giải thích và nguồn; lọc theo mảng, dạng câu, mức ghi nhớ.</p></div>
+          <span class="go"><i>→</i> Mở ngân hàng</span>
         </a>
       </div>
     </div>
     <div class="team">
       <h3>Phạm vi nội dung</h3>
       <div>${Object.values(CATS).map(c => `<p class="mt0">${catChip(c.key)} <b style="font-weight:400">${Math.round(c.ratio * 100)}%</b> – ${esc(c.desc)} · ${st[c.key]} câu</p>`).join('')}
-      <p class="small muted">Câu hỏi bám thể lệ (29/9/2026) và câu mẫu do BTC chia sẻ, cập nhật văn bản, tin tức giáo dục đến tháng 12/2026. <a href="#/ngan-hang">Xem toàn bộ ngân hàng →</a></p></div>
+      <p class="small muted">Câu hỏi bám thể lệ cuộc thi, cập nhật văn bản pháp luật và tin tức giáo dục đến tháng 12/2026. <a href="#/ngan-hang">Xem toàn bộ ngân hàng →</a></p></div>
     </div>
   </div></section>`;
 }
@@ -78,8 +75,8 @@ const prefs = (() => { try { return JSON.parse(localStorage.getItem('tnsp8dae.pr
 const savePrefs = () => localStorage.setItem('tnsp8dae.prefs', JSON.stringify(prefs));
 prefs.cat ??= 'all'; prefs.type ??= 'all'; prefs.mode ??= 'smart'; prefs.n ??= 20; prefs.timed ??= false;
 
-function filterFn(cat = prefs.cat, type = prefs.type, btc = prefs.mode === 'btc') {
-  return q => (cat === 'all' || q.c === cat) && (type === 'all' || q.t === type) && (!btc || q.b);
+function filterFn(cat = prefs.cat, type = prefs.type) {
+  return q => (cat === 'all' || q.c === cat) && (type === 'all' || q.t === type);
 }
 
 function seg(name, items, cur) {
@@ -114,7 +111,7 @@ function practice() {
       <div class="grid2">
         <div class="field"><span>Mảng nội dung</span>${seg('cat', [['all', 'Tất cả'], ['T', 'Chủ đề'], ['M', 'Phương pháp'], ['L', 'Luật & thời sự']], prefs.cat)}</div>
         <div class="field"><span>Dạng câu</span>${seg('type', [['all', 'Cả hai'], ['m', 'Đa lựa chọn'], ['s', 'Trả lời ngắn']], prefs.type)}</div>
-        <div class="field"><span>Chế độ</span>${seg('mode', [['smart', 'Ôn thông minh'], ['new', 'Câu mới'], ['weak', 'Hay sai'], ['btc', 'Câu mẫu BTC'], ['random', 'Ngẫu nhiên']], prefs.mode)}</div>
+        <div class="field"><span>Chế độ</span>${seg('mode', [['smart', 'Ôn thông minh'], ['new', 'Câu mới'], ['weak', 'Hay sai'], ['random', 'Ngẫu nhiên']], prefs.mode)}</div>
         <div class="field"><span>Số câu · bấm giờ</span><div class="actions">${seg('n', [[10, '10'], [20, '20'], [40, '40']], prefs.n)}${seg('timed', [['false', 'Không giờ'], ['true', 'Bấm giờ như thi']], prefs.timed)}</div></div>
       </div>
       <div class="spacer"></div>
@@ -135,7 +132,7 @@ function practice() {
     const d = e.target.closest('[data-q]'); if (d) openSingle(d.dataset.q);
   };
   $('#go').onclick = () => {
-    const list = srs.pickSession({ n: prefs.n, mode: prefs.mode === 'btc' ? 'random' : prefs.mode, filter: filterFn() });
+    const list = srs.pickSession({ n: prefs.n, mode: prefs.mode, filter: filterFn() });
     if (!list.length) return toast(prefs.mode === 'weak' ? 'Chưa có câu nào bị sai – làm vài phiên trước nhé.' : 'Không còn câu phù hợp bộ lọc.');
     session = { list, i: 0, res: [] }; location.hash = '#/luyen-tap/phien';
   };
@@ -154,7 +151,7 @@ function playCard(host, q, { index = null, total = null, timed = false, onExit }
     const limit = q.t === 'm' ? 20e3 : 40e3; const t0 = Date.now();
     host.innerHTML = `<div class="qcard view">
       ${total ? `<div class="progress"><span style="width:${(index / total) * 100}%"></span></div>` : ''}
-      <div class="qtop"><div class="chips">${mdot(q.id, true)}${catChip(q.c)}${typeChip(q.t)}${q.b ? '<span class="chip btc">Mẫu BTC</span>' : ''}<span class="chip">${q.id}</span></div>
+      <div class="qtop"><div class="chips">${mdot(q.id, true)}${catChip(q.c)}${typeChip(q.t)}<span class="chip">${q.id}</span></div>
         <div class="actions">${total ? `<span class="small muted">${index + 1} / ${total}</span>` : ''}${timed ? timerHTML() : ''}</div></div>
       <p class="qtext">${esc(q.q)}</p>
       ${q.t === 'm' ? `<div class="opts">${v.options.map((o, i) => `<button class="opt" data-i="${i}"><b>${LET[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
@@ -225,7 +222,7 @@ async function practiceSession() {
     <div class="actions" style="justify-content:center"><button class="btn" id="again">Phiên mới</button><a class="btn ghost" href="#/luyen-tap">Về bảng tiến độ</a></div>
     ${s.res.some(x => !x.ok) ? `<hr class="soft"><div style="text-align:left"><p class="k">Câu cần xem lại</p>${s.res.filter(x => !x.ok).map(x => { const q = BY_ID[x.id]; return `<p><span class="chip">${q.id}</span> ${esc(q.q)}<br><b>→ ${esc(answerText(q))}</b></p>`; }).join('')}</div>` : ''}
   </div>`;
-  $('#again').onclick = () => { session = { list: srs.pickSession({ n: prefs.n, mode: prefs.mode === 'btc' ? 'random' : prefs.mode, filter: filterFn() }), i: 0, res: [] }; practiceSession(); };
+  $('#again').onclick = () => { session = { list: srs.pickSession({ n: prefs.n, mode: prefs.mode, filter: filterFn() }), i: 0, res: [] }; practiceSession(); };
 }
 
 function openSingle(id) {
@@ -242,16 +239,15 @@ function openSingle(id) {
 
 // ================= MOCK EXAM (một người) =================
 function mock() {
-  const cfg = { mcqTime: 15, strict: true };
+  const cfg = { mcqTime: 15 };
   main.innerHTML = `<section class="view"><div class="wrap" style="max-width:900px">
-    <div class="page-head"><p class="eyebrow">Thi thử · một người</p><h1>Đề 10 câu, bấm giờ thật</h1>
-    <p class="lead">6 câu đa lựa chọn và 4 câu trả lời ngắn, lấy ngẫu nhiên theo tỉ lệ 50% chủ đề · 20% phương pháp · 30% luật & thời sự. Chặng 2 đúng thể lệ: 30 giây suy nghĩ, rồi 10 giây để viết.</p></div>
+    <div class="page-head"><p class="eyebrow">Thi thử · format thể lệ</p><h1>Đề 10 câu, bấm giờ thật</h1>
+    <p class="lead">Chặng 1: 6 câu đa lựa chọn (4 phương án). Chặng 2: 4 câu trả lời ngắn không quá 3 từ, 40 giây mỗi câu (30 giây suy nghĩ + 10 giây viết), gõ đáp án lúc nào cũng được. Đề bốc ngẫu nhiên theo tỉ lệ 50% chủ đề · 20% phương pháp · 30% luật & thời sự, ưu tiên câu bạn chưa thuộc.</p></div>
     <div class="panel wash">
-      <div class="grid2"><div class="field"><span>Thời gian mỗi câu đa lựa chọn</span>${seg('mt', [[10, '10 giây'], [15, '15 giây'], [20, '20 giây'], [30, '30 giây']], cfg.mcqTime)}</div>
-      <div class="field"><span>Chặng 2</span>${seg('st', [['true', '30s nghĩ + 10s viết (khóa ô nhập)'], ['false', 'Viết bất cứ lúc nào trong 40s']], 'true')}</div></div>
+      <div class="field"><span>Thời gian mỗi câu đa lựa chọn</span>${seg('mt', [[10, '10 giây'], [15, '15 giây'], [20, '20 giây'], [30, '30 giây']], cfg.mcqTime)}</div>
       <div class="spacer"></div><button class="btn lg" id="start">Bắt đầu thi thử →</button>
     </div></div></section>`;
-  main.onclick = e => { const b = e.target.closest('.seg button'); if (!b) return; const k = b.parentElement.dataset.seg; if (k === 'mt') cfg.mcqTime = +b.dataset.v; if (k === 'st') cfg.strict = b.dataset.v === 'true'; $$('button', b.parentElement).forEach(x => x.classList.toggle('on', x === b)); };
+  main.onclick = e => { const b = e.target.closest('.seg button'); if (!b) return; cfg.mcqTime = +b.dataset.v; $$('button', b.parentElement).forEach(x => x.classList.toggle('on', x === b)); };
   $('#start').onclick = () => { main.onclick = null; runMock(cfg); };
 }
 
@@ -264,12 +260,12 @@ function runMock(cfg) {
   const intro = (txt, sub, ms) => new Promise(r => { stage.innerHTML = `<div class="stage-banner view"><p class="k">${sub}</p><h2>${txt}</h2></div>`; setTimeout(r, ms); });
   const ask = q => new Promise(resolve => {
     const v = shuffledView(q); const t0 = Date.now();
-    const think = cfg.strict ? 30e3 : 0, total = q.t === 'm' ? cfg.mcqTime * 1e3 : 40e3;
+    const total = q.t === 'm' ? cfg.mcqTime * 1e3 : 40e3;
     let done = false, chosen = -1;
     stage.innerHTML = `<div class="qcard view"><div class="qtop"><div class="chips"><span class="chip">${q.t === 'm' ? 'Chặng 1' : 'Chặng 2'} · Câu ${i + 1}/10</span>${catChip(q.c)}</div>${timerHTML(true)}</div>
       <p class="qtext">${esc(q.q)}</p>
       ${q.t === 'm' ? `<div class="opts">${v.options.map((o, k) => `<button class="opt" data-i="${k}"><b>${LET[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>`
-        : `<div class="sa-row"><input class="input" id="sa" autocomplete="off" placeholder="${cfg.strict ? 'Suy nghĩ… ô nhập mở ở 10 giây cuối' : 'Gõ đáp án (≤ 3 từ)'}" ${cfg.strict ? 'disabled' : ''}><button class="btn" id="sub" ${cfg.strict ? 'disabled' : ''}>Giơ đáp án</button></div>`}
+        : `<div class="sa-row"><input class="input" id="sa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ đáp án (không quá 3 từ), Enter để nộp"><button class="btn" id="sub">Nộp</button></div><div class="sa-hint" id="wc"></div>`}
       <p class="small muted" id="msg" style="margin-top:12px"></p></div>`;
     const tEl = $('.timer', stage);
     const end = () => {
@@ -283,26 +279,22 @@ function runMock(cfg) {
     };
     document.onkeydown = e => {
       if (q.t === 'm' && chosen < 0) { const k = e.key.toUpperCase(); const n = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'ABCD'.indexOf(k); if (n >= 0 && k.length === 1) $$('.opt', stage)[n].click(); }
-      if (q.t === 's' && e.key === 'Enter' && !$('#sa', stage).disabled) end();
+      if (q.t === 's' && e.key === 'Enter') end();
     };
-    let opened = !cfg.strict;
     const upd = () => {
       if (stopped) return clearInterval(tick);
       const el = Date.now() - t0;
-      if (q.t === 's' && cfg.strict) {
-        if (el < think) setTimer(tEl, think - el, think, 'nghĩ');
-        else { if (!opened) { opened = true; beep(660, .12); const s = $('#sa', stage); s.disabled = false; s.placeholder = 'Viết đáp án!'; $('#sub', stage).disabled = false; s.focus(); } setTimer(tEl, total - el, total - think, 'viết'); }
-      } else setTimer(tEl, total - el, total, q.t === 's' ? 'giây' : '');
+      setTimer(tEl, total - el, total, q.t === 's' ? 'giây' : '');
       if (el >= total) end();
     };
     upd(); tick = setInterval(upd, 200);
-    if (!cfg.strict && q.t === 's') $('#sa', stage).focus();
+    if (q.t === 's') { const inp = $('#sa', stage); inp.focus(); inp.addEventListener('input', () => { const n = wordCount(inp.value); $('#wc', stage).textContent = n > 3 ? `${n} từ – thể lệ yêu cầu không quá 3 từ` : ''; }); }
   });
   (async () => {
     await intro('Chặng 1', '6 câu đa lựa chọn', 1400);
     for (; i < deck.length; i++) {
       if (stopped) return;
-      if (i === 6) await intro('Chặng 2', '4 câu trả lời ngắn · 30s nghĩ + 10s viết', 1800);
+      if (i === 6) await intro('Chặng 2', '4 câu trả lời ngắn · 40 giây mỗi câu', 1800);
       res.push(await ask(deck[i]));
     }
     document.onkeydown = null;
@@ -311,7 +303,7 @@ function runMock(cfg) {
     stage.innerHTML = `<div class="qcard view"><div class="center"><p class="eyebrow">Kết quả thi thử</p><div class="code-big">${score}<span class="muted" style="font-size:.4em">/10</span></div>
       <p class="muted">Chặng 1: ${res.slice(0, 6).filter(r => r.ok).length}/6 · Chặng 2: ${res.slice(6).filter(r => r.ok).length}/4 · Kết quả đã được cập nhật vào lịch ôn tập.</p>
       <div class="actions" style="justify-content:center"><button class="btn" id="re">Làm đề khác</button><a class="btn ghost" href="#/luyen-tap">Ôn các câu sai</a></div></div><hr class="soft">
-      ${res.map((r, k) => { const q = BY_ID[r.id]; return `<details class="qitem" ${r.ok ? '' : 'open'}><summary><span class="mdot" data-lv="${r.ok ? 4 : 1}"></span><div><div class="qt">${k + 1}. ${esc(q.q)}</div><div class="meta">${catChip(q.c)}${typeChip(q.t)}</div></div><span class="chip ${r.ok ? '' : 'btc'}">${r.ok ? 'Đúng' : 'Sai'}</span></summary><div class="body">${feedbackHTML(q, r.ok, { your: r.your })}</div></details>`; }).join('')}
+      ${res.map((r, k) => { const q = BY_ID[r.id]; return `<details class="qitem" ${r.ok ? '' : 'open'}><summary><span class="mdot" data-lv="${r.ok ? 4 : 1}"></span><div><div class="qt">${k + 1}. ${esc(q.q)}</div><div class="meta">${catChip(q.c)}${typeChip(q.t)}</div></div><span class="chip ${r.ok ? '' : 'dark'}">${r.ok ? 'Đúng' : 'Sai'}</span></summary><div class="body">${feedbackHTML(q, r.ok, { your: r.your })}</div></details>`; }).join('')}
     </div>`;
     $('#re').onclick = () => runMock(cfg);
   })();
@@ -319,7 +311,7 @@ function runMock(cfg) {
 
 // ================= BANK =================
 function bankView() {
-  const f = { q: '', c: 'all', t: 'all', b: false, lv: 'all' };
+  const f = { q: '', c: 'all', t: 'all', lv: 'all' };
   main.innerHTML = `<section class="view"><div class="wrap">
     <div class="page-head"><p class="eyebrow">Ngân hàng câu hỏi</p><h1>${QUESTIONS.length} câu, kèm giải thích và nguồn</h1>
     <p class="lead">Tra cứu nhanh theo từ khóa, mảng, dạng câu hoặc mức ghi nhớ. Bấm vào câu để xem đáp án.</p></div>
@@ -327,16 +319,15 @@ function bankView() {
       ${seg('c', [['all', 'Tất cả'], ['T', 'Chủ đề'], ['M', 'Phương pháp'], ['L', 'Luật & thời sự']], 'all')}
       ${seg('t', [['all', 'Mọi dạng'], ['m', 'Đa lựa chọn'], ['s', 'Trả lời ngắn']], 'all')}
       ${seg('lv', [['all', 'Mọi mức'], ['0', 'Chưa học'], ['weak', 'Đang học'], ['deep', 'Nhớ chắc']], 'all')}
-      ${seg('b', [['false', 'Tất cả nguồn'], ['true', 'Mẫu BTC']], 'false')}
       <span class="small muted" id="cnt"></span></div>
     <div class="qlist" id="list"></div></div></section>`;
   const render = () => {
     const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const qs = QUESTIONS.filter(q => (f.c === 'all' || q.c === f.c) && (f.t === 'all' || q.t === f.t) && (!f.b || q.b)
+    const qs = QUESTIONS.filter(q => (f.c === 'all' || q.c === f.c) && (f.t === 'all' || q.t === f.t)
       && (f.lv === 'all' || (f.lv === '0' ? srs.level(q.id) === 0 : f.lv === 'weak' ? [1, 2, 3].includes(srs.level(q.id)) : srs.level(q.id) >= 4))
       && words.every(w => (q.q + ' ' + (q.o || []).join(' ') + ' ' + (Array.isArray(q.a) ? q.a.join(' ') : '') + ' ' + q.e + ' ' + (q.s || '') + ' ' + q.id).toLowerCase().includes(w)));
     $('#cnt').textContent = qs.length + ' câu';
-    $('#list').innerHTML = qs.slice(0, 400).map(q => `<details class="qitem"><summary>${mdot(q.id)}<div><div class="qt">${esc(q.q)}</div><div class="meta">${catChip(q.c)}${typeChip(q.t)}${q.b ? '<span class="chip btc">Mẫu BTC</span>' : ''}</div></div><span class="chip">${q.id}</span></summary>
+    $('#list').innerHTML = qs.slice(0, 400).map(q => `<details class="qitem"><summary>${mdot(q.id)}<div><div class="qt">${esc(q.q)}</div><div class="meta">${catChip(q.c)}${typeChip(q.t)}</div></div><span class="chip">${q.id}</span></summary>
       <div class="body">${q.t === 'm' ? `<ol type="A">${q.o.map((o, i) => `<li class="${i === q.a ? 'k-ok' : ''}">${esc(o)}${i === q.a ? ' ✓' : ''}</li>`).join('')}</ol>` : `<p><b style="color:var(--ok);font-weight:400">Đáp án: ${esc(q.a[0])}</b>${q.a.length > 1 ? ` <span class="muted">· chấp nhận: ${q.a.slice(1).map(esc).join(' / ')}</span>` : ''}</p>`}
       <p>${esc(q.e)}</p>${q.s ? `<p class="small muted">Nguồn: ${esc(q.s)}</p>` : ''}<button class="btn ghost sm" data-try="${q.id}">Làm thử câu này</button></div></details>`).join('');
   };
@@ -344,7 +335,7 @@ function bankView() {
   $('#s').addEventListener('input', e => { f.q = e.target.value; render(); });
   main.onclick = e => {
     const b = e.target.closest('.seg button');
-    if (b) { const k = b.parentElement.dataset.seg; f[k] = k === 'b' ? b.dataset.v === 'true' : b.dataset.v; $$('button', b.parentElement).forEach(x => x.classList.toggle('on', x === b)); render(); }
+    if (b) { const k = b.parentElement.dataset.seg; f[k] = b.dataset.v; $$('button', b.parentElement).forEach(x => x.classList.toggle('on', x === b)); render(); }
     const t = e.target.closest('[data-try]'); if (t) openSingle(t.dataset.try);
   };
   setCleanup(() => { main.onclick = null; });

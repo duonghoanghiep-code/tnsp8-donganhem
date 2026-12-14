@@ -121,7 +121,7 @@ h1, h2, h3 { font-weight: 300; }
 .chip.cat-T { background: #F7EBD6; color: var(--c-T); }
 .chip.cat-M { background: #E9EFDF; color: var(--c-M); }
 .chip.cat-L { background: #E3EAF2; color: var(--c-L); }
-.chip.btc { background: var(--ink); color: var(--paper); }
+.chip.dark { background: var(--ink); color: var(--paper); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: clamp(18px, 3vw, 28px); }
@@ -271,3 +271,6 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 .door-cards span.on { background: var(--amber); border-color: var(--amber); color: #fff; transform: translateY(-10px) rotate(-2deg); }
 .door:hover .door-cards span.on { transform: translateY(-16px) rotate(0); }
 .door-cards em { font-style: normal; margin-left: 8px; padding: 10px 16px; border-radius: 12px; border: 1px dashed var(--amber-deep); color: var(--amber-deep); font-size: 15px; background: var(--card); }
+
+.mini-dots.big-art { grid-template-columns: repeat(16, 12px); align-self: flex-start; opacity: .9; }
+@media (max-width: 560px) { .mini-dots.big-art { grid-template-columns: repeat(12, 12px); } }

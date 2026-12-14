@@ -85,9 +85,9 @@ function apportion(total, ratios) {
 }
 
 // Tạo đề: mặc định 6 MCQ + 4 trả lời ngắn, tỉ lệ 50/20/30 → MCQ 3/1/2, SA 2/1/1
-export function buildDeck({ mcq = 6, short = 4, cats = ['T', 'M', 'L'], btcOnly = false, seed = Date.now(), prefer = null } = {}) {
+export function buildDeck({ mcq = 6, short = 4, cats = ['T', 'M', 'L'], seed = Date.now(), prefer = null } = {}) {
   const rand = rng(seed);
-  const pool = QUESTIONS.filter(q => cats.includes(q.c) && (!btcOnly || q.b));
+  const pool = QUESTIONS.filter(q => cats.includes(q.c));
   const ratios = Object.fromEntries(cats.map(c => [c, CATS[c].ratio]));
   const sum = Object.values(ratios).reduce((a, b) => a + b, 0);
   for (const k in ratios) ratios[k] /= sum;
@@ -109,7 +109,7 @@ export function buildDeck({ mcq = 6, short = 4, cats = ['T', 'M', 'L'], btcOnly 
 }
 
 export function stats() {
-  const s = { total: QUESTIONS.length, T: 0, M: 0, L: 0, m: 0, s: 0, b: 0 };
-  for (const q of QUESTIONS) { s[q.c]++; s[q.t]++; if (q.b) s.b++; }
+  const s = { total: QUESTIONS.length, T: 0, M: 0, L: 0, m: 0, s: 0 };
+  for (const q of QUESTIONS) { s[q.c]++; s[q.t]++; }
   return s;
 }
