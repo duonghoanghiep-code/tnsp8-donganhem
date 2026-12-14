@@ -26,7 +26,9 @@ function loadScript(src, globalName) {
 }
 const timeout = (p, ms, msg = 'timeout') => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 const peerId = code => 'tnsp8dae-' + code.toLowerCase();
-const onlyLocal = () => new URLSearchParams(location.search).get('net') === 'local';
+const forced = () => new URLSearchParams(location.search).get('net'); // local | mqtt | p2p | null
+const use = ch => { const f = forced(); return !f || f === ch; };
+const onlyLocal = () => forced() === 'local';
 
 async function connectMqtt(clientId) {
   const mqtt = await timeout(loadScript(MQTT_LIB, 'mqtt'), 8000, 'mqtt lib');
@@ -52,10 +54,11 @@ export async function hostRoom(code, { onMessage, onPeer, onStatus } = {}) {
   const handle = (pid, msg, ch) => { if (!pid || !msg) return; if (via[pid] !== ch) { via[pid] = ch; onPeer && onPeer(pid, ch); } onMessage && onMessage(pid, msg); };
 
   const bc = new BroadcastChannel(BASE + '/' + code);
-  bc.onmessage = e => { const d = e.data; if (d && d.k === 'up') handle(d.pid, d.m, 'local'); };
+  bc.onmessage = e => { const d = e.data; if (d && d.k === 'up' && use('local')) handle(d.pid, d.m, 'local'); };
+  if (!use('local')) status.local = 'off';
 
   if (!onlyLocal()) {
-    connectMqtt('h-' + code).then(c => {
+    if (use('mqtt')) connectMqtt('h-' + code).then(c => {
       if (closed) return c.end(true);
       mq = c; status.mqtt = 'on'; emit();
       c.subscribe(`${BASE}/${code}/up`, { qos: 0 });
@@ -81,8 +84,8 @@ export async function hostRoom(code, { onMessage, onPeer, onStatus } = {}) {
         });
       } catch { status.p2p = 'fail'; emit(); }
     };
-    status.p2p = 'wait'; status.mqtt = 'wait'; emit();
-    startPeer();
+    status.p2p = use('p2p') ? 'wait' : 'off'; status.mqtt = use('mqtt') ? 'wait' : 'off'; emit();
+    if (use('p2p')) startPeer();
   } else emit();
 
   const sendVia = (ch, to, m) => {
@@ -95,7 +98,7 @@ export async function hostRoom(code, { onMessage, onPeer, onStatus } = {}) {
   };
   return {
     status: () => ({ ...status }),
-    broadcast(m) { const chs = new Set(Object.values(via)); chs.add('local'); for (const ch of chs) sendVia(ch, null, m); },
+    broadcast(m) { const chs = new Set(Object.values(via)); if (use('local')) chs.add('local'); for (const ch of chs) sendVia(ch, null, m); },
     send(pid, m) { sendVia(via[pid] || 'local', pid, m); },
     close() { closed = true; try { bc.close(); } catch {} try { mq && mq.end(true); } catch {} try { peer && peer.destroy(); } catch {} },
   };
@@ -129,11 +132,11 @@ export async function joinRoom(code, pid, { hello: helloData, onMessage, onLost 
     const bc = new BroadcastChannel(BASE + '/' + code);
     bc.onmessage = e => { const d = e.data; if (d && d.k === 'down' && (!d.to || d.to === pid)) deliver('local', d.m); };
     cleanups.local = () => { try { bc.close(); } catch {} };
-    hello('local', m => bc.postMessage({ k: 'up', pid, m }));
+    if (use('local')) hello('local', m => bc.postMessage({ k: 'up', pid, m }));
 
     if (!onlyLocal()) {
       // mqtt
-      connectMqtt('p-' + pid.slice(0, 8)).then(c => {
+      if (use('mqtt')) connectMqtt('p-' + pid.slice(0, 8)).then(c => {
         if (done && chosen !== 'mqtt') return c.end(true);
         c.subscribe(`${BASE}/${code}/down`, { qos: 0 });
         c.on('message', (_, buf) => { try { const d = JSON.parse(buf.toString()); if (!d.to || d.to === pid) deliver('mqtt', d.m); } catch {} });
@@ -143,7 +146,7 @@ export async function joinRoom(code, pid, { hello: helloData, onMessage, onLost 
         hello('mqtt', m => c.connected && c.publish(`${BASE}/${code}/up`, JSON.stringify({ pid, m }), { qos: 0 }));
       }).catch(() => {});
       // p2p
-      loadScript(PEER_LIB, 'Peer').then(Peer => {
+      if (use('p2p')) loadScript(PEER_LIB, 'Peer').then(Peer => {
         if (done && chosen !== 'p2p') return;
         const peer = new Peer(undefined, { config: ICE, debug: 0 });
         cleanups.p2p = () => { try { peer.destroy(); } catch {} };

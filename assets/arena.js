@@ -6,7 +6,7 @@ import { $, $$, esc, LET, toast, catChip, timerHTML, setTimer, beep, profile, sa
 
 const POINTS = 10;
 const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
-const joinUrl = code => `${location.origin}${location.pathname}#/thi-dau/vao/${code}`;
+const joinUrl = code => `${location.origin}${location.pathname}${location.search}#/thi-dau/vao/${code}`;
 const initials = n => (String(n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(-2) || '?').toUpperCase();
 
 export function arenaView(main, { mode, code, setCleanup }) {
